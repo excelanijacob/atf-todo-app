@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ATF To-Do App</title>
+<style>
+body{font-family:Arial;max-width:500px;margin:auto;padding:20px;background:#f4f4f4}
+.card{background:#fff;padding:20px;border-radius:12px;margin-bottom:15px}
+input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccc}
+button{background:#000;color:#fff;border:none;cursor:pointer}
+.task{display:flex;justify-content:space-between;background:#eee;padding:10px;border-radius:8px;margin:6px 0}
+.done{text-decoration:line-through;opacity:0.6}
+.small{font-size:13px;color:#555}
+</style>
+</head>
+<body>
+<h2>✅ ATF To-Do App</h2>
+<p class="small">Each user sees only their own tasks.</p>
+<div id="auth" class="card">
+<h3>Login / Register</h3>
+<input id="email" placeholder="Email e.g test@atf.com">
+<input id="pass" type="password" placeholder="Password">
+<button onclick="register()">Register</button>
+<button onclick="login()">Login</button>
+<p id="msg"></p>
+<p class="small">Demo test account: test@atf.com / Test12345</p>
+</div>
+<div id="app" class="card" style="display:none">
+<p>Welcome, <b id="userEmail"></b> <button onclick="logout()">Logout</button></p>
+<h3>My List</h3>
+<input id="newTask" placeholder="New task e.g Read BLEN Guide">
+<button onclick="addTask()">Add Task</button>
+<div>
+<button onclick="setFilter('all')">All</button>
+<button onclick="setFilter('open')">Open</button>
+<button onclick="setFilter('done')">Completed</button>
+</div>
+<div id="list"></div>
+<p id="count"></p>
+</div>
+<script>
+let currentUser = localStorage.getItem('atf_current');
+let filter='all';
+function getUsers(){return JSON.parse(localStorage.getItem('atf_users')||'{}')}
+function saveUsers(u){localStorage.setItem('atf_users',JSON.stringify(u))}
+function getTasks(){let u=getUsers();return u[currentUser]?.tasks||[]}
+function saveTasks(t){let u=getUsers();u[currentUser].tasks=t;saveUsers(u)}
+function register(){
+ let e=email.value.trim(),p=pass.value;
+ if(!e||!p) return msg.innerText='Enter email and password';
+ let u=getUsers();
+ if(u[e]) return msg.innerText='User exists, please Login';
+ u[e]={password:p,tasks:[{text:'Welcome to ATF To-Do - Open task',done:false},{text:'Complete this sample task',done:true}]}; saveUsers(u);
+ msg.innerText='Registered! Now Login';
+}
+function login(){
+ let e=email.value.trim(),p=pass.value; let u=getUsers();
+ if(u[e] && u[e].password===p){localStorage.setItem('atf_current',e);showApp()}
+ else msg.innerText='Wrong email or password';
+}
+function logout(){localStorage.removeItem('atf_current');location.reload()}
+function showApp(){ if(!currentUser) return; auth.style.display='none'; app.style.display='block'; userEmail.innerText=currentUser; render();}
+function addTask(){ let t=newTask.value.trim(); if(!t) return; let tasks=getTasks(); tasks.push({text:t,done:false}); saveTasks(tasks); newTask.value=''; render();}
+function toggle(i){ let tasks=getTasks(); tasks[i].done=!tasks[i].done; saveTasks(tasks); render();}
+function delTask(i){ let tasks=getTasks(); tasks.splice(i,1); saveTasks(tasks); render();}
+function setFilter(f){filter=f;render();}
+function render(){
+ let tasks=getTasks(); let html='';
+ tasks.forEach((t,i)=>{
+  if(filter==='open' && t.done) return;
+  if(filter==='done' && !t.done) return;
+  html+=`<div class="task"><span class="${t.done?'done':''}">${t.text}</span><span><button onclick="toggle(${i})">${t.done?'Undo':'Done'}</button> <button onclick="delTask(${i})">X</button></span></div>`;
+ });
+ list.innerHTML=html||'No tasks';
+ let done=tasks.filter(t=>t.done).length;
+ count.innerText=`${done} completed, ${tasks.length-done} open, Total ${tasks.length}`;
+}
+if(currentUser) showApp();
+</script>
+</body>
+</html>
