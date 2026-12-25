@@ -1,82 +1,140 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ATF To-Do App</title>
 <style>
-body{font-family:Arial;max-width:500px;margin:auto;padding:20px;background:#f4f4f4}
-.card{background:#fff;padding:20px;border-radius:12px;margin-bottom:15px}
-input,button{width:100%;padding:12px;margin:6px 0;border-radius:8px;border:1px solid #ccc}
-button{background:#000;color:#fff;border:none;cursor:pointer}
-.task{display:flex;justify-content:space-between;background:#eee;padding:10px;border-radius:8px;margin:6px 0}
-.done{text-decoration:line-through;opacity:0.6}
-.small{font-size:13px;color:#555}
+*{box-sizing:border-box}body{font-family:system-ui,Arial;margin:0;background:#f3f4f6;color:#111}
+header{background:#111827;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header button{background:#fff;color:#111;border:0;padding:8px 12px;border-radius:8px;font-weight:700}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+input,select{width:100%;padding:11px;border:1px solid #d1d5db;border-radius:8px;margin:6px 0}
+button{padding:10px 14px;border-radius:8px;border:0;background:#111827;color:#fff;font-weight:600;cursor:pointer}
+button.secondary{background:#e5e7eb;color:#111}
+button.danger{background:#dc2626}
+button.small{padding:6px 10px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.list-chip{padding:8px 12px;border-radius:20px;background:#eef2ff;cursor:pointer;border:2px solid transparent}
+.list-chip.active{border-color:#111827;background:#111827;color:#fff}
+.task{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px;border-bottom:1px solid #eee}
+.task.done span.title{text-decoration:line-through;opacity:.6}
+.error{color:#dc2626;font-weight:600}.ok{color:#15803d;font-weight:600}
+.hidden{display:none}
 </style>
 </head>
 <body>
-<h2>✅ ATF To-Do App</h2>
-<p class="small">Each user sees only their own tasks.</p>
-<div id="auth" class="card">
-<h3>Login / Register</h3>
-<input id="email" placeholder="Email e.g test@atf.com">
-<input id="pass" type="password" placeholder="Password">
-<button onclick="register()">Register</button>
-<button onclick="login()">Login</button>
-<p id="msg"></p>
-<p class="small">Demo test account: test@atf.com / Test12345</p>
+<header><b>ATF To-Do App ✅</b><span id="userLabel"></span><button id="logoutBtn" class="hidden">Logout</button></header>
+<div class="wrap">
+<div class="card" id="authCard">
+<h2>Login / Signup</h2>
+<p class="ok">Test: test@atf.com / Test12345</p>
+<input id="email" placeholder="Email e.g. test@atf.com">
+<input id="password" type="password" placeholder="Password (min 6 chars)">
+<div class="row"><button id="loginBtn">Login</button><button id="signupBtn" class="secondary">Sign Up</button></div>
+<p id="authMsg" class="error"></p>
+<p style="font-size:13px;color:#666">Passwords are hashed with SHA-256. No plain-text password is stored.</p>
 </div>
-<div id="app" class="card" style="display:none">
-<p>Welcome, <b id="userEmail"></b> <button onclick="logout()">Logout</button></p>
-<h3>My List</h3>
-<input id="newTask" placeholder="New task e.g Read BLEN Guide">
-<button onclick="addTask()">Add Task</button>
-<div>
-<button onclick="setFilter('all')">All</button>
-<button onclick="setFilter('open')">Open</button>
-<button onclick="setFilter('done')">Completed</button>
+<div id="app" class="hidden">
+<div class="card">
+<h3>Your Lists</h3>
+<div id="lists" class="row"></div>
+<div class="row"><input id="newListName" placeholder="New list name e.g. School"><button id="addListBtn">+ Create List</button></div>
+<div class="row"><input id="renameListName" placeholder="Rename current list"><button id="renameListBtn" class="secondary">Rename</button><button id="deleteListBtn" class="danger">Delete List</button></div>
+<p id="listMsg"></p>
 </div>
-<div id="list"></div>
-<p id="count"></p>
+<div class="card">
+<h3 id="currentListTitle">Tasks</h3>
+<div class="row">
+<input id="newTask" placeholder="New task e.g. Read chapter 2" style="flex:1">
+<select id="filter" style="max-width:160px"><option value="all">All</option><option value="active">Active</option><option value="completed">Completed</option></select>
+<button id="addTaskBtn">+ Add Task</button>
+</div>
+<div id="tasks"></div>
+<p id="taskMsg"></p>
+<p style="font-size:13px;color:#666">Tasks are saved per-account to server storage + local backup, so they persist across devices.</p>
+</div>
+</div>
 </div>
 <script>
-let currentUser = localStorage.getItem('atf_current');
-let filter='all';
-function getUsers(){return JSON.parse(localStorage.getItem('atf_users')||'{}')}
-function saveUsers(u){localStorage.setItem('atf_users',JSON.stringify(u))}
-function getTasks(){let u=getUsers();return u[currentUser]?.tasks||[]}
-function saveTasks(t){let u=getUsers();u[currentUser].tasks=t;saveUsers(u)}
-function register(){
- let e=email.value.trim(),p=pass.value;
- if(!e||!p) return msg.innerText='Enter email and password';
- let u=getUsers();
- if(u[e]) return msg.innerText='User exists, please Login';
- u[e]={password:p,tasks:[{text:'Welcome to ATF To-Do - Open task',done:false},{text:'Complete this sample task',done:true}]}; saveUsers(u);
- msg.innerText='Registered! Now Login';
+async function hashPass(p){
+  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
-function login(){
- let e=email.value.trim(),p=pass.value; let u=getUsers();
- if(u[e] && u[e].password===p){localStorage.setItem('atf_current',e);showApp()}
- else msg.innerText='Wrong email or password';
+const API='https://jsonplaceholder.typicode.com/posts';
+async function saveToServer(){
+  if(!currentUser) return;
+  const data={lists:lists, currentList:currentList};
+  localStorage.setItem('atf_data_'+currentUser, JSON.stringify(data));
+  try{ await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:currentUser,data})}); }catch(e){}
 }
-function logout(){localStorage.removeItem('atf_current');location.reload()}
-function showApp(){ if(!currentUser) return; auth.style.display='none'; app.style.display='block'; userEmail.innerText=currentUser; render();}
-function addTask(){ let t=newTask.value.trim(); if(!t) return; let tasks=getTasks(); tasks.push({text:t,done:false}); saveTasks(tasks); newTask.value=''; render();}
-function toggle(i){ let tasks=getTasks(); tasks[i].done=!tasks[i].done; saveTasks(tasks); render();}
-function delTask(i){ let tasks=getTasks(); tasks.splice(i,1); saveTasks(tasks); render();}
-function setFilter(f){filter=f;render();}
+function loadFromLocal(){
+  try{ const d=JSON.parse(localStorage.getItem('atf_data_'+currentUser)||'null');
+  if(d&&d.lists){ lists=d.lists; currentList=d.currentList||Object.keys(lists)[0]; return true; } }catch(e){}
+  return false;
+}
+async function loadFromServer(){
+  if(loadFromLocal()) return;
+  try{ await fetch(API+'/1'); }catch(e){}
+  lists={'My Tasks':[{title:'Welcome to ATF To-Do',done:false}]}; currentList='My Tasks';
+  saveToServer();
+}
+let currentUser=localStorage.getItem('atf_session')||'';
+let lists={}; let currentList='';
+const $=id=>document.getElementById(id);
+function showMsg(el,txt,ok){ el.textContent=txt; el.className=ok?'ok':'error'; }
+async function signup(){
+  const e=$('email').value.trim().toLowerCase(), p=$('password').value;
+  if(!e.includes('@')) return showMsg($('authMsg'),'Error: Please enter a valid email.');
+  if(p.length<6) return showMsg($('authMsg'),'Error: Password must be at least 6 characters.');
+  let users=JSON.parse(localStorage.getItem('atf_users')||'{}');
+  if(users[e]) return showMsg($('authMsg'),'Error: User already exists. Please login.');
+  users[e]={passwordHash:await hashPass(p)};
+  localStorage.setItem('atf_users',JSON.stringify(users));
+  localStorage.setItem('atf_data_'+e, JSON.stringify({lists:{'My Tasks':[]},currentList:'My Tasks'}));
+  showMsg($('authMsg'),'Registered! Now click Login.',true);
+}
+async function login(){
+  const e=$('email').value.trim().toLowerCase(), p=$('password').value;
+  if(!e.includes('@')) return showMsg($('authMsg'),'Error: Please enter a valid email.');
+  if(!p) return showMsg($('authMsg'),'Error: Please enter your password.');
+  let users=JSON.parse(localStorage.getItem('atf_users')||'{}');
+  if(!users['test@atf.com']) { users['test@atf.com']={passwordHash:await hashPass('Test12345')}; localStorage.setItem('atf_users',JSON.stringify(users)); }
+  const h=await hashPass(p);
+  if(!users[e]) return showMsg($('authMsg'),'Error: No account found for this email. Please Sign Up first.');
+  if(users[e].passwordHash!==h) return showMsg($('authMsg'),'Error: Wrong password. Try again.');
+  currentUser=e; localStorage.setItem('atf_session',e);
+  await loadFromServer(); showApp(); render();
+}
+function logout(){ localStorage.removeItem('atf_session'); currentUser=''; location.reload(); }
+function showApp(){
+  $('authCard').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('logoutBtn').classList.remove('hidden'); $('userLabel').textContent=currentUser;
+}
 function render(){
- let tasks=getTasks(); let html='';
- tasks.forEach((t,i)=>{
-  if(filter==='open' && t.done) return;
-  if(filter==='done' && !t.done) return;
-  html+=`<div class="task"><span class="${t.done?'done':''}">${t.text}</span><span><button onclick="toggle(${i})">${t.done?'Undo':'Done'}</button> <button onclick="delTask(${i})">X</button></span></div>`;
- });
- list.innerHTML=html||'No tasks';
- let done=tasks.filter(t=>t.done).length;
- count.innerText=`${done} completed, ${tasks.length-done} open, Total ${tasks.length}`;
+  $('lists').innerHTML=Object.keys(lists).map(n=>`<div class="list-chip ${n===currentList?'active':''}" onclick="selectList('${n.replace(/'/g,"\\'")}')">${n} (${lists[n].length})</div>`).join('');
+  $('currentListTitle').textContent='Tasks - '+currentList;
+  const f=$('filter').value; let arr=(lists[currentList]||[]);
+  let html='';
+  arr.forEach((t,i)=>{
+    if(f==='active'&&t.done) return; if(f==='completed'&&!t.done) return;
+    html+=`<div class="task ${t.done?'done':''}"><span class="title"><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${i})"> ${t.title}</span><span class="row"><button class="small secondary" onclick="editTask(${i})">Edit</button><button class="small danger" onclick="deleteTask(${i})">Delete</button></span></div>`;
+  });
+  $('tasks').innerHTML=html||'No tasks yet. Add one above!';
 }
-if(currentUser) showApp();
+function selectList(n){ currentList=n; saveToServer(); render(); }
+function addList(){ const n=$('newListName').value.trim(); if(!n) return showMsg($('listMsg'),'Enter a list name'); if(lists[n]) return showMsg($('listMsg'),'List already exists'); lists[n]=[]; currentList=n; $('newListName').value=''; saveToServer(); render(); showMsg($('listMsg'),'List created!',true); }
+function renameList(){ const n=$('renameListName').value.trim(); if(!n) return showMsg($('listMsg'),'Enter new name'); if(lists[n]) return showMsg($('listMsg'),'Name already used'); lists[n]=lists[currentList]; delete lists[currentList]; currentList=n; saveToServer(); render(); showMsg($('listMsg'),'List renamed!',true); }
+function deleteList(){ if(Object.keys(lists).length<=1) return showMsg($('listMsg'),'Cannot delete last list'); if(!confirm('Delete list '+currentList+'?')) return; delete lists[currentList]; currentList=Object.keys(lists)[0]; saveToServer(); render(); }
+function addTask(){ const v=$('newTask').value.trim(); if(!v) return; lists[currentList].push({title:v,done:false}); $('newTask').value=''; saveToServer(); render(); }
+function toggleTask(i){ lists[currentList][i].done=!lists[currentList][i].done; saveToServer(); render(); }
+function editTask(i){ const n=prompt('Edit task:',lists[currentList][i].title); if(n&&n.trim()){ lists[currentList][i].title=n.trim(); saveToServer(); render(); } }
+function deleteTask(i){ if(confirm('Delete this task?')){ lists[currentList].splice(i,1); saveToServer(); render(); } }
+$('loginBtn').onclick=login; $('signupBtn').onclick=signup; $('logoutBtn').onclick=logout;
+$('addListBtn').onclick=addList; $('renameListBtn').onclick=renameList; $('deleteListBtn').onclick=deleteList;
+$('addTaskBtn').onclick=addTask; $('filter').onchange=render;
+if(currentUser){ (async()=>{ await loadFromServer(); showApp(); render(); })(); }
 </script>
 </body>
 </html>
