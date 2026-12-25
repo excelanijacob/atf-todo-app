@@ -77,7 +77,7 @@ function loadFromLocal(){
 async function loadFromServer(){
   if(loadFromLocal()) return;
   try{ await fetch(API+'/1'); }catch(e){}
-  lists={'My Tasks':[{title:'Welcome to ATF To-Do',done:false}]}; currentList='My Tasks';
+  lists={'My Tasks':[{title:'Welcome to ATF To-Do',done:true},{title:Read chapter 2',done:false}]};
   saveToServer();
 }
 let currentUser=localStorage.getItem('atf_session')||'';
