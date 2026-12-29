@@ -113,7 +113,7 @@ function showApp(){
   $('logoutBtn').classList.remove('hidden'); $('userLabel').textContent=currentUser;
 }
 function render(){
-  $('lists').innerHTML=Object.keys(lists).map(n=>`<div class="list-chip ${n===currentList?'active':''}" onclick="selectList('${n.replace(/'/g,"\\'")}')">${n} (${lists[n].length})</div>`).join('');
+  $('lists').innerHTML=Object.keys(lists).map(n=>`<div class="list-chip ${n===currentList?'active':''}" onclick="selectList('${n.replace(/'/g,"\\'")}')">${n} (${lists[n].filter(t=>!t.done).length}open)
   $('currentListTitle').textContent='Tasks - '+currentList;
   const f=$('filter').value; let arr=(lists[currentList]||[]);
   let html='';
