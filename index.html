@@ -86,7 +86,7 @@ const $=id=>document.getElementById(id);
 function showMsg(el,txt,ok){ el.textContent=txt; el.className=ok?'ok':'error'; }
 async function signup(){
   const e=$('email').value.trim().toLowerCase(), p=$('password').value;
-  if(!e.includes('@')) return showMsg($('authMsg'),'Error: Please enter a valid email.');
+  if(!e.includes('@')) return showMsg($('authMsg'),'Error: Please enter a valid email.');let users=JSON.parse(localStorage.getItem('atf_users')||'[]');
   if(p.length<6) return showMsg($('authMsg'),'Error: Password must be at least 6 characters.');
   let users=JSON.parse(localStorage.getItem('atf_users')||'{}');
   if(users[e]) return showMsg($('authMsg'),'Error: User already exists. Please login.');
