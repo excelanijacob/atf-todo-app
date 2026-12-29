@@ -1,116 +1,130 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ATF To-Do App</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chip - Task Manager</title>
 <style>
-body{font-family:Arial;background:#f4f4f4;margin:0;padding:16px}
-.card{background:#fff;padding:16px;border-radius:12px;max-width:480px;margin:20px auto;box-shadow:0 2px 10px rgba(0,0,0,.1)}
-input,select{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
-button{padding:12px 16px;border:0;border-radius:8px;cursor:pointer;font-weight:bold}
-.btn-orange{background:#ff6b35;color:#fff;width:100%}
-.btn-dark{background:#111;color:#fff;width:100%;margin-top:8px}
-.msg{padding:10px;border-radius:8px;margin:10px 0;display:none}
-.msg.show{display:block;background:#ffe8e8;color:#a00}
-.msg.ok{background:#e6ffe6;color:#0a6}
-.hidden{display:none}
-.chip{display:inline-block;padding:6px 12px;border-radius:20px;background:#eee;margin:4px;cursor:pointer}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f4f6f8;color:#111}
+header{background:#111;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+header button{background:#fff;color:#111;border:0;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer}
+.wrap{max-width:520px;margin:16px auto;padding:0 14px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:12px}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;margin:8px 0;font-size:15px}
+button.main{width:100%;padding:12px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:bold;font-size:15px;cursor:pointer}
+button.small{padding:8px 10px;border:1px solid #ddd;background:#fff;border-radius:8px;cursor:pointer}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:8px 12px;border-radius:999px;border:1px solid #ddd;background:#fff;cursor:pointer}
 .chip.active{background:#111;color:#fff}
-.task{display:flex;gap:8px;align-items:center;background:#f9f9f9;padding:10px;border-radius:8px;margin:6px 0}
+.badge{background:#ff3b30;color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:5px}
+.chip.active .badge{background:#fff;color:#111}
+.task{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #eee}
 .task span{flex:1}
+.task span.done{text-decoration:line-through;color:#888}
+.muted{color:#666;font-size:13px}
+#status{font-size:13px;color:#666;margin-top:8px;text-align:center}
+.hidden{display:none}
 </style>
 </head>
 <body>
+<header><b>Chip ✅</b><button id="logoutBtn" class="hidden" onclick="logout()">Logout</button></header>
+<div class="wrap">
 
-<div class="card" id="authCard">
-<h2>Login</h2>
-<div id="authMsg" class="msg"></div>
-<input id="email" type="email" placeholder="Enter Email">
-<input id="password" type="password" placeholder="Enter Password">
-<button class="btn-orange" onclick="signup()">Sign Up</button>
-<button class="btn-dark" onclick="login()">Login</button>
-<p style="font-size:13px;color:#666">Use excel@test.com / Test12345 after Sign Up</p>
+<div id="authCard" class="card">
+<h2 id="authTitle">Login</h2>
+<input id="email" type="email" placeholder="Email e.g. you@gmail.com">
+<input id="password" type="password" placeholder="Password">
+<button class="main" onclick="handleAuth()">Continue</button>
+<p class="muted" style="text-align:center;cursor:pointer" onclick="toggleAuth()">Don't have account? <b>Sign Up</b> / Have account? <b>Login</b></p>
+<p id="authMsg" class="muted" style="text-align:center"></p>
 </div>
 
-<div class="card hidden" id="app">
-<h2>My To-Do <span id="userLabel" style="font-size:13px"></span></h2>
-<div id="lists"></div>
-<select id="chipSelect" onchange="selectList(this.value)">
-<option value="Chip 1">Chip 1</option>
-<option value="My Tasks">My Tasks</option>
-<option value="School">School</option>
-</select>
-<input id="newTask" placeholder="Add a new task">
-<button class="btn-orange" onclick="addTask()">Add Task</button>
+<div id="appCard" class="card hidden">
+<h3 id="welcome">Welcome</h3>
+<p class="muted">Default list: Chip 1 • Tasks are saved on server</p>
+<div style="display:flex;gap:8px"><input id="newListName" placeholder="New list name"><button class="small" onclick="addList()">+ List</button></div>
+<div id="chips" class="chips"></div>
+<div style="display:flex;gap:8px"><input id="newTask" placeholder="Add task to current list"><button class="small" onclick="addTask()">Add</button></div>
 <div id="tasks"></div>
-<button class="btn-dark" onclick="logout()">Logout</button>
+<p class="muted" id="countText"></p>
+</div>
+
+<p id="status">Ready</p>
 </div>
 
 <script>
-let currentUser = localStorage.getItem('atf_session') || '';
-let lists = {'Chip 1':[], 'My Tasks':[], 'School':[]};
-let currentList = 'Chip 1';
-function $(id){ return document.getElementById(id); }
-function showMsg(t,ok){
-  let e=$('authMsg'); e.textContent=t; e.className='msg show'+(ok?' ok':'');
+const BUCKET = "chip-tasks-2026-aichallenge-v1";
+let mode = "login";
+let user = null;
+let data = { lists: [{name:"Chip 1", tasks:[]}] };
+let current = 0;
+
+function toggleAuth(){ mode = mode==="login"?"signup":"login"; document.getElementById("authTitle").textContent = mode==="login"?"Login":"Sign Up"; }
+function hash(s){ let h=0; for(let i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))>>>0; } return "h"+h; }
+function keyFor(email){ return "user_"+btoa(email.toLowerCase()).replace(/[^a-zA-Z0-9]/g,"").slice(0,40); }
+async function serverGet(email){
+  try{ const r=await fetch("https://kvdb.io/"+BUCKET+"/"+keyFor(email)); if(!r.ok) return null; const t=await r.text(); if(!t||t==="null") return null; return JSON.parse(t); }catch(e){ return null; }
 }
-function hashPass(p){ let h=0; for(let i=0;i<p.length;i++){ h=(h*31 + p.charCodeAt(i))|0; } return 'h'+h; }
-function getUsers(){ try{ return JSON.parse(localStorage.getItem('atf_users')||'[]'); }catch(e){ return []; } }
-function signup(){
-  let email=$('email').value.trim().toLowerCase();
-  let p=$('password').value;
-  if(!email || email.indexOf('@')===-1){ showMsg('Error: Please enter a valid email.'); return; }
-  if(!p || p.length<8){ showMsg('Error: Password must be at least 8 characters.'); return; }
-  let users=getUsers();
-  if(users.find(function(u){ return u.email===email; })){ showMsg('Error: User already exists. Please Login.'); return; }
-  users.push({email:email, pass:hashPass(p)});
-  localStorage.setItem('atf_users', JSON.stringify(users));
-  localStorage.setItem('atf_data_'+email, JSON.stringify({lists:{'Chip 1':[],'My Tasks':[],'School':[]}, currentList:'Chip 1'}));
-  showMsg('Sign up OK. Registered. Now click Login.', true);
+async function serverSave(email, obj){
+  try{ await fetch("https://kvdb.io/"+BUCKET+"/"+keyFor(email), {method:"POST", body: JSON.stringify(obj)}); document.getElementById("status").textContent="Saved on server ✅"; }catch(e){ document.getElementById("status").textContent="Saved on this phone (offline)"; }
 }
-function login(){
-  let email=$('email').value.trim().toLowerCase();
-  let p=$('password').value;
-  if(!email || email.indexOf('@')===-1){ showMsg('Error: Please enter a valid email.'); return; }
-  if(!p){ showMsg('Error: Please enter your password.'); return; }
-  let users=getUsers();
-  let u=users.find(function(x){ return x.email===email; });
-  if(!u){ showMsg('No account found. Please Sign Up first.'); return; }
-  if(hashPass(p)!==u.pass){ showMsg('Error: Wrong password.'); return; }
-  currentUser=email;
-  localStorage.setItem('atf_session', currentUser);
-  loadData(); showApp();
+function saveLocal(){ localStorage.setItem("chip_"+(user||""), JSON.stringify(data)); }
+async function saveAll(){ saveLocal(); if(user) await serverSave(user, {password: localStorage.getItem("chip_pw_"+user), lists: data.lists}); }
+
+async function handleAuth(){
+  const email=document.getElementById("email").value.trim().toLowerCase();
+  const pw=document.getElementById("password").value;
+  const msg=document.getElementById("authMsg");
+  if(!email||!pw){ msg.textContent="Enter email and password"; return; }
+  msg.textContent="Connecting to server...";
+  const existing = await serverGet(email);
+  if(mode==="signup"){
+    if(existing){ msg.textContent="Account exists. Switch to Login."; return; }
+    const rec={password:hash(pw), lists:[{name:"Chip 1", tasks:[]}]};
+    await serverSave(email, rec);
+    localStorage.setItem("chip_pw_"+email, hash(pw));
+    user=email; data={lists:rec.lists}; showApp();
+  } else {
+    if(!existing){ msg.textContent="No account found. Switch to Sign Up."; return; }
+    if(existing.password!==hash(pw)){ msg.textContent="Wrong password"; return; }
+    user=email; data={lists: existing.lists && existing.lists.length? existing.lists : [{name:"Chip 1", tasks:[]}]};
+    localStorage.setItem("chip_pw_"+email, hash(pw));
+    showApp();
+  }
 }
-function loadData(){
-  try{
-    let d=JSON.parse(localStorage.getItem('atf_data_'+currentUser)||'null');
-    if(d && d.lists){ lists=d.lists; currentList=d.currentList||'Chip 1'; }
-  }catch(e){}
-}
-function saveData(){ localStorage.setItem('atf_data_'+currentUser, JSON.stringify({lists:lists, currentList:currentList})); }
 function showApp(){
-  $('authCard').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  $('userLabel').textContent=currentUser;
-  render();
+  document.getElementById("authCard").classList.add("hidden");
+  document.getElementById("appCard").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+  document.getElementById("welcome").textContent="Welcome, "+user;
+  current=0; render();
 }
-function selectList(n){ currentList=n; saveData(); render(); }
+function logout(){ user=null; document.getElementById("authCard").classList.remove("hidden"); document.getElementById("appCard").classList.add("hidden"); document.getElementById("logoutBtn").classList.add("hidden"); }
+function addList(){ const v=document.getElementById("newListName").value.trim(); if(!v) return; data.lists.push({name:v, tasks:[]}); document.getElementById("newListName").value=""; current=data.lists.length-1; render(); saveAll(); }
+function addTask(){ const v=document.getElementById("newTask").value.trim(); if(!v) return; data.lists[current].tasks.push({text:v, done:false}); document.getElementById("newTask").value=""; render(); saveAll(); }
+function toggleTask(i){ data.lists[current].tasks[i].done=!data.lists[current].tasks[i].done; render(); saveAll(); }
+function deleteTask(i){ data.lists[current].tasks.splice(i,1); render(); saveAll(); }
+function deleteList(i){ if(data.lists.length<=1) return; data.lists.splice(i,1); current=0; render(); saveAll(); }
 function render(){
-  $('chipSelect').value=currentList;
-  let lh=''; Object.keys(lists).forEach(function(n){ lh+='<span class="chip '+(n===currentList?'active':'')+'" onclick="selectList(\''+n+'\')">'+n+'</span>'; });
-  $('lists').innerHTML=lh;
-  let th=''; (lists[currentList]||[]).forEach(function(t,i){ th+='<div class="task"><span>'+t+'</span><button onclick="deleteTask('+i+')">Delete</button></div>'; });
-  $('tasks').innerHTML=th || '<p>No tasks yet</p>';
+  const chips=document.getElementById("chips"); chips.innerHTML="";
+  data.lists.forEach((l,i)=>{
+    const open=l.tasks.filter(t=>!t.done).length;
+    const b=document.createElement("button"); b.className="chip"+(i===current?" active":"");
+    b.innerHTML=l.name+' <span class="badge">'+open+'</span>';
+    b.onclick=()=>{current=i; render();};
+    chips.appendChild(b);
+  });
+  const box=document.getElementById("tasks"); box.innerHTML="";
+  data.lists[current].tasks.forEach((t,i)=>{
+    const d=document.createElement("div"); d.className="task";
+    d.innerHTML='<input type="checkbox" '+(t.done?"checked":"")+' onchange="toggleTask('+i+')"><span class="'+(t.done?"done":"")+'"></span><button class="small" onclick="deleteTask('+i+')">Delete</button>';
+    d.querySelector("span").textContent=t.text; box.appendChild(d);
+  });
+  const total=data.lists[current].tasks.length, open=data.lists[current].tasks.filter(t=>!t.done).length;
+  document.getElementById("countText").textContent="List: "+data.lists[current].name+" • "+open+" open / "+total+" total";
+  if(data.lists.length>1){ const del=document.createElement("button"); del.className="small"; del.textContent="Delete this list"; del.onclick=()=>deleteList(current); box.appendChild(del); }
 }
-function addTask(){
-  let v=$('newTask').value.trim(); if(!v) return;
-  if(!lists[currentList]) lists[currentList]=[];
-  lists[currentList].push(v); $('newTask').value=''; saveData(); render();
-}
-function deleteTask(i){ lists[currentList].splice(i,1); saveData(); render(); }
-function logout(){ localStorage.removeItem('atf_session'); currentUser=''; $('app').classList.add('hidden'); $('authCard').classList.remove('hidden'); }
-if(currentUser){ loadData(); showApp(); }
 </script>
 </body>
 </html>
