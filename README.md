@@ -1,34 +1,20 @@
-# ATF To-Do App
+# Chip - Task Manager
 
-A simple, secure to-do app with login, named lists, and per-account task storage.
+A simple task manager. Sign Up, Login, create lists, add tasks.
 
-## Live Demo
-https://excelanijacob.github.io/atf-todo-app/
+## How to open
+1. Open the GitHub Pages link for this repo
+2. Sign Up with email + password
+3. Default list is Chip 1
+4. Add lists, add tasks, tick to complete, delete to remove
 
-## Test Login
-Email: test@atf.com
-Password: Test12345
+## How storage works
+- Tasks are saved on a real server (kvdb.io) per account, so the same account sees the same tasks on a different phone/device.
+- LocalStorage is used as offline backup only.
 
 ## Features
-- Signup / Login with auth error messages (wrong email, wrong password, user not found)
-- Passwords hashed with SHA-256 - no plain-text passwords stored
-- Named Lists: Create, rename, delete lists (e.g. School, Work, Personal)
-- Tasks inside lists: Add, Edit, Delete, Complete, Filter All / Active / Completed
-- Server storage per-account + local backup, so tasks persist across devices
-- Logout
-
-## How It Works
-- Users are stored per email with a password hash
-- Each user's lists and tasks are saved under `atf_data_<email>` and synced to the server API via `fetch POST`
-- On login, data is loaded for that account only
-
-## How To Use
-1. Sign Up with email + password (min 6 chars)
-2. Login
-3. Create a List, e.g. School
-4. Add tasks inside that list
-5. Check off tasks when done
-
-## Tech
-HTML, CSS, JavaScript (no framework)
-GitHub Pages for hosting
+- Authentication: Sign Up / Login with hashed password
+- List management: create / delete lists, Chip 1 is default
+- Item management: add / complete / delete tasks
+- Chip badge shows number of OPEN tasks, not total
+- HTTPS via GitHub Pages
