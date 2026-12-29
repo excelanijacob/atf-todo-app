@@ -131,8 +131,7 @@ function addTask(){ const v=$('newTask').value.trim(); if(!v) return; lists[curr
 function toggleTask(i){ lists[currentList][i].done=!lists[currentList][i].done; saveToServer(); render(); }
 function editTask(i){ const n=prompt('Edit task:',lists[currentList][i].title); if(n&&n.trim()){ lists[currentList][i].title=n.trim(); saveToServer(); render(); } }
 function deleteTask(i){ if(confirm('Delete this task?')){ lists[currentList].splice(i,1); saveToServer(); render(); } }
-$('loginBtn').onclick=login; $('signupBtn').onclick=signup; $('logoutBtn').onclick=logout;
-$('addListBtn').onclick=addList; $('renameListBtn').onclick=renameList; $('deleteListBtn').onclick=deleteList;
+
 $('addTaskBtn').onclick=addTask; $('filter').onchange=render;
 if(currentUser){ (async()=>{ await loadFromServer(); showApp(); render(); })(); }
 </script>
