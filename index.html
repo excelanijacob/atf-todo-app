@@ -133,7 +133,7 @@ function editTask(i){ const n=prompt('Edit task:',lists[currentList][i].title); 
 function deleteTask(i){ if(confirm('Delete this task?')){ lists[currentList].splice(i,1); saveToServer(); render(); } }
 
 
-if(currentUser){ (async()=>{ await loadFromServer(); showApp(); render(); })(); }
+if(currentUser){ (async()=>{ await loadFromServer(); showApp(); render(); })(); }[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Login')).onclick=login; [...document.querySelectorAll('button')].find(b=>b.textContent.includes('Sign Up')).onclick=signup;
 </script>
 </body>
 </html>
